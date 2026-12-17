@@ -77,7 +77,9 @@ assert_fail "DHCP end outside subnet rejected" validate_network_params "10.42.0.
 
 # Config save & password masking
 load_runtime_config
+# shellcheck disable=SC2034
 SSID="TestNet"
+# shellcheck disable=SC2034
 PASSWORD="SecretTestPassword99"
 save_config_file
 

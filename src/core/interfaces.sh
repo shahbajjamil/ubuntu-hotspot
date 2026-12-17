@@ -138,8 +138,7 @@ generate_local_mac() {
     local existing_macs
     existing_macs="$(ip -o link show 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i ~ /^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$/) print tolower($i)}' || true)"
 
-    local attempt
-    for attempt in $(seq 1 10); do
+    for _ in $(seq 1 10); do
         local b1 b2 b3 b4 b5 b6 candidate
         b1=$(printf '%02x' $(( (RANDOM % 256 & 0xFC) | 0x02 )))
         b2=$(printf '%02x' $(( RANDOM % 256 )))

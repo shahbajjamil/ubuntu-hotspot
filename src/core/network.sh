@@ -126,7 +126,9 @@ select_channel_and_band() {
         die "Selected channel ${selected_channel} cannot be used for AP mode on ${phy}."
     fi
 
+    # shellcheck disable=SC2034
     SELECTED_CHANNEL="${selected_channel}"
+    # shellcheck disable=SC2034
     SELECTED_BAND="${selected_band}"
 }
 

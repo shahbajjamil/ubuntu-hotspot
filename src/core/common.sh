@@ -6,7 +6,9 @@ if [[ -n "${_UBUNTU_HOTSPOT_COMMON_SH:-}" ]]; then
 fi
 readonly _UBUNTU_HOTSPOT_COMMON_SH=1
 
+# shellcheck disable=SC2034
 readonly HOTSPOT_VERSION="0.1.0"
+# shellcheck disable=SC2034
 readonly HOTSPOT_APP_NAME="ubuntu-hotspot"
 
 HOTSPOT_CONFIG_DIR="${HOTSPOT_CONFIG_DIR:-/etc/ubuntu-hotspot-wifi}"
