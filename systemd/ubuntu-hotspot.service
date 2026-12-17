@@ -1,0 +1,15 @@
+[Unit]
+Description=Ubuntu Hotspot WiFi Service
+After=network-online.target NetworkManager.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/ubuntu-hotspot start
+ExecStop=/usr/local/bin/ubuntu-hotspot stop
+TimeoutStartSec=45
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target
