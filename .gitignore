@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+
+# Runtime, logs, state, and secrets
+*.log
+*.pid
+*.leases
+*.env
+.tmp.*
+hostapd.conf
+dnsmasq.conf
+config/local.conf
+*.key
+*.pem
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
