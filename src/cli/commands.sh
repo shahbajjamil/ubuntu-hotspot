@@ -314,3 +314,84 @@ cmd_uninstall() {
     [[ -f "${uninstaller}" ]] || die "Uninstaller not found at ${uninstaller}."
     exec bash "${uninstaller}" "$@"
 }
+
+cmd_update() {
+    require_linux
+    require_root
+
+    local repo="${HOTSPOT_GITHUB_REPO:-shahbajjamil/ubuntu-hotspot}"
+    local ref="${HOTSPOT_GITHUB_REF:-}"
+    local restart_after=1
+
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --ref)
+                ref="${2:-}"
+                [[ -n "${ref}" ]] || die "Missing value for --ref."
+                shift 2
+                ;;
+            --no-restart)
+                restart_after=0
+                shift
+                ;;
+            *)
+                die "Unknown update option '$1'. Use --ref <branch|tag> or --no-restart."
+                ;;
+        esac
+    done
+
+    local cmd
+    for cmd in curl tar; do
+        command -v "${cmd}" >/dev/null 2>&1 || die "'${cmd}' is required to update."
+    done
+
+    if [[ -z "${ref}" ]]; then
+        local latest_url
+        latest_url="$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/${repo}/releases/latest" 2>/dev/null || true)"
+        if [[ "${latest_url}" == *"/releases/tag/"* ]]; then
+            ref="${latest_url##*/}"
+            log_info "Detected latest release: ${ref}"
+        else
+            ref="main"
+            log_info "No published release found; falling back to '${ref}'."
+        fi
+    fi
+
+    local old_version="${HOTSPOT_VERSION}"
+    local was_running=0
+    if hotspot_is_running; then
+        was_running=1
+        log_info "Stopping active hotspot before updating..."
+        acquire_lock
+        hotspot_shutdown_internal 1 || true
+        release_lock
+    fi
+
+    local tmp_dir
+    tmp_dir="$(mktemp -d)"
+    trap 'rm -rf "${tmp_dir}"' RETURN
+
+    local archive_url="https://github.com/${repo}/archive/${ref}.tar.gz"
+    log_info "Downloading ubuntu-hotspot (${ref}) from ${repo}..."
+    if ! curl -fsSL "${archive_url}" | tar -xz -C "${tmp_dir}"; then
+        die "Failed to download or extract update from ${archive_url}."
+    fi
+
+    local extracted_dir
+    extracted_dir="$(find "${tmp_dir}" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+    [[ -n "${extracted_dir}" && -f "${extracted_dir}/scripts/install.sh" ]] || die "Downloaded archive is missing scripts/install.sh."
+
+    log_info "Installing updated files (preserving existing configuration)..."
+    bash "${extracted_dir}/scripts/install.sh" --yes
+
+    local new_version="${old_version}"
+    if [[ -f "/usr/local/lib/ubuntu-hotspot-wifi/src/core/common.sh" ]]; then
+        new_version="$(awk -F'"' '/HOTSPOT_VERSION=/ {print $2; exit}' /usr/local/lib/ubuntu-hotspot-wifi/src/core/common.sh || echo "${old_version}")"
+    fi
+    log_info "Updated ubuntu-hotspot: ${old_version} -> ${new_version}."
+
+    if [[ ${was_running} -eq 1 && ${restart_after} -eq 1 ]]; then
+        log_info "Restarting hotspot..."
+        /usr/local/bin/ubuntu-hotspot start
+    fi
+}

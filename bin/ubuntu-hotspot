@@ -59,6 +59,7 @@ Commands:
   logs [--service S]    View application, hostapd, or dnsmasq logs
   doctor                Run system, driver, and network diagnostics
   install               Install dependencies and system files
+  update [--ref REF]    Update ubuntu-hotspot from GitHub (preserves config)
   uninstall             Remove application files and optional config
 
 Options:
@@ -91,6 +92,7 @@ main() {
         logs)       cmd_logs "$@" ;;
         doctor)     cmd_doctor "$@" ;;
         install)    cmd_install "$@" ;;
+        update)     cmd_update "$@" ;;
         uninstall)  cmd_uninstall "$@" ;;
         *)
             die "Unknown command '${cmd}'. Run 'ubuntu-hotspot --help' for usage."
