@@ -87,7 +87,17 @@ curl -fsSL https://raw.githubusercontent.com/shahbajjamil/ubuntu-hotspot/main/in
 ```bash
 git clone https://github.com/shahbajjamil/ubuntu-hotspot.git
 cd ubuntu-hotspot
-sudo ./scripts/install.sh
+sudo ./install.sh
+```
+
+### Updating
+Automatically fetch and install the latest published GitHub release (preserving your `/etc/ubuntu-hotspot-wifi/config`):
+```bash
+sudo ubuntu-hotspot update
+```
+Or update to a specific tag or branch:
+```bash
+sudo ubuntu-hotspot update --ref main
 ```
 
 See [docs/INSTALLATION.md](docs/INSTALLATION.md) for non-interactive flags, `--no-deps`, `--enable-service`, and uninstallation.
@@ -142,7 +152,7 @@ See [docs/INSTALLATION.md](docs/INSTALLATION.md) for non-interactive flags, `--n
 | `sudo ubuntu-hotspot logs [--service S] [-f]` | View `app`, `hostapd`, `dnsmasq`, or `all` logs |
 | `ubuntu-hotspot doctor` | Run hardware, driver, and system diagnostics |
 | `sudo ubuntu-hotspot install` | Run installer |
-| `sudo ubuntu-hotspot update [--ref REF]` | Update to the latest version from GitHub (preserves config) |
+| `sudo ubuntu-hotspot update [--ref REF] [--no-restart]` | Update to the latest GitHub release (preserves config) |
 | `sudo ubuntu-hotspot uninstall` | Run uninstaller |
 | `ubuntu-hotspot --help` / `--version` | Show help or version |
 
