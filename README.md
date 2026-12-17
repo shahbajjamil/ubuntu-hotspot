@@ -73,9 +73,20 @@ Note: RX/TX counters are station-level interface counters since association.
 
 ## Installation
 
+### One-Line Install
 ```bash
-git clone https://github.com/<your-org>/ubuntu-hotspot-wifi.git
-cd ubuntu-hotspot-wifi
+curl -fsSL https://raw.githubusercontent.com/shahbajjamil/ubuntu-hotspot/main/install.sh | sudo bash
+```
+
+To also enable automatic startup at boot:
+```bash
+curl -fsSL https://raw.githubusercontent.com/shahbajjamil/ubuntu-hotspot/main/install.sh | sudo bash -s -- --enable-service
+```
+
+### Install from Source
+```bash
+git clone https://github.com/shahbajjamil/ubuntu-hotspot.git
+cd ubuntu-hotspot
 sudo ./scripts/install.sh
 ```
 

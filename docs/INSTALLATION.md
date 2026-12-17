@@ -14,10 +14,16 @@ sudo apt install hostapd dnsmasq iw iproute2 iptables python3 util-linux network
 
 ## Installing Ubuntu Hotspot WiFi
 
+### One-Line Install
+```bash
+curl -fsSL https://raw.githubusercontent.com/shahbajjamil/ubuntu-hotspot/main/install.sh | sudo bash
+```
+
+### Install from Source
 1. Clone the repository:
    ```bash
-   git clone https://github.com/<your-org>/ubuntu-hotspot-wifi.git
-   cd ubuntu-hotspot-wifi
+   git clone https://github.com/shahbajjamil/ubuntu-hotspot.git
+   cd ubuntu-hotspot
    ```
 2. Run the installer:
    ```bash

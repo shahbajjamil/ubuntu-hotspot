@@ -3,8 +3,37 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd -P "${SCRIPT_DIR}/.." && pwd)"
+GITHUB_REPO="${HOTSPOT_GITHUB_REPO:-shahbajjamil/ubuntu-hotspot}"
+GITHUB_REF="${HOTSPOT_GITHUB_REF:-main}"
+
+if [[ -n "${BASH_SOURCE[0]:-}" ]]; then
+    SCRIPT_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    REPO_ROOT="$(cd -P "${SCRIPT_DIR}/.." && pwd)"
+else
+    SCRIPT_DIR=""
+    REPO_ROOT=""
+fi
+
+# Self-bootstrap when piped via `curl ... | sudo bash`
+if [[ -z "${REPO_ROOT}" || ! -d "${REPO_ROOT}/src" ]]; then
+    if [[ "${EUID}" -ne 0 ]]; then
+        echo "[ERROR] Please run as root (curl ... | sudo bash)." >&2
+        exit 1
+    fi
+    for cmd in curl tar; do
+        if ! command -v "${cmd}" >/dev/null 2>&1; then
+            echo "[ERROR] '${cmd}' is required for remote installation." >&2
+            exit 1
+        fi
+    done
+    TMP_DIR="$(mktemp -d)"
+    trap 'rm -rf "${TMP_DIR}"' EXIT
+    echo "[INFO] Downloading ubuntu-hotspot-wifi (${GITHUB_REF})..."
+    curl -fsSL "https://github.com/${GITHUB_REPO}/archive/refs/heads/${GITHUB_REF}.tar.gz" \
+        | tar -xz -C "${TMP_DIR}"
+    EXTRACTED_DIR="$(find "${TMP_DIR}" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+    exec bash "${EXTRACTED_DIR}/scripts/install.sh" --yes "$@"
+fi
 
 INSTALL_LIB_DIR="/usr/local/lib/ubuntu-hotspot-wifi"
 INSTALL_BIN_LINK="/usr/local/bin/ubuntu-hotspot"
