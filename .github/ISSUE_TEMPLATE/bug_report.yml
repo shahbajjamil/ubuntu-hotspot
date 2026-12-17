@@ -1,0 +1,41 @@
+name: Bug Report
+description: Report a bug or hardware/driver issue with Ubuntu Hotspot WiFi
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `sudo ubuntu-hotspot start`
+        2. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: System & Hardware Details
+      description: Please include Ubuntu version, `uname -r`, Wi-Fi adapter/driver, and `sudo ubuntu-hotspot doctor` output.
+      placeholder: |
+        - OS: Ubuntu 24.04
+        - Kernel: 6.8.0-xxx-generic
+        - Wi-Fi Adapter / Driver: e.g. Realtek RTL8852AE (rtw89_8852ae)
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs
+      description: Output of `sudo ubuntu-hotspot logs` (never paste your Wi-Fi password).
+      render: text

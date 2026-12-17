@@ -1,0 +1,20 @@
+name: Feature Request
+description: Suggest a new feature or improvement for Ubuntu Hotspot WiFi
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature Summary
+      description: What would you like to add or improve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Why is this useful?
+      description: Describe the use case or problem this solves.
+    validations:
+      required: true
