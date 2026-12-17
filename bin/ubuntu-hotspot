@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# Ubuntu Hotspot WiFi - CLI Entrypoint
+
+set -euo pipefail
+
+_resolve_root_dir() {
+    local src="${BASH_SOURCE[0]}"
+    while [[ -L "${src}" ]]; do
+        local dir
+        dir="$(cd -P "$(dirname "${src}")" && pwd)"
+        src="$(readlink "${src}")"
+        [[ "${src}" != /* ]] && src="${dir}/${src}"
+    done
+    cd -P "$(dirname "${src}")/.." && pwd
+}
+
+HOTSPOT_ROOT_DIR="$(_resolve_root_dir)"
+export HOTSPOT_ROOT_DIR
+
+# shellcheck source=src/core/common.sh
+source "${HOTSPOT_ROOT_DIR}/src/core/common.sh"
+# shellcheck source=src/core/interfaces.sh
+source "${HOTSPOT_ROOT_DIR}/src/core/interfaces.sh"
+# shellcheck source=src/core/network.sh
+source "${HOTSPOT_ROOT_DIR}/src/core/network.sh"
+# shellcheck source=src/core/hostapd.sh
+source "${HOTSPOT_ROOT_DIR}/src/core/hostapd.sh"
+# shellcheck source=src/core/dnsmasq.sh
+source "${HOTSPOT_ROOT_DIR}/src/core/dnsmasq.sh"
+# shellcheck source=src/core/firewall.sh
+source "${HOTSPOT_ROOT_DIR}/src/core/firewall.sh"
+# shellcheck source=src/core/startup.sh
+source "${HOTSPOT_ROOT_DIR}/src/core/startup.sh"
+# shellcheck source=src/core/shutdown.sh
+source "${HOTSPOT_ROOT_DIR}/src/core/shutdown.sh"
+# shellcheck source=src/cli/config.sh
+source "${HOTSPOT_ROOT_DIR}/src/cli/config.sh"
+# shellcheck source=src/cli/commands.sh
+source "${HOTSPOT_ROOT_DIR}/src/cli/commands.sh"
+
+print_help() {
+    cat <<EOF
+Ubuntu Hotspot WiFi v${HOTSPOT_VERSION}
+Create a Wi-Fi hotspot and share your internet connection from the terminal.
+
+Usage:
+  ubuntu-hotspot <command> [options]
+
+Commands:
+  start                 Start the Wi-Fi hotspot and internet sharing
+  stop                  Stop the Wi-Fi hotspot and clean up resources
+  restart               Restart the Wi-Fi hotspot
+  status                Show hotspot, daemon, interface, and sharing status
+  devices [--json|--watch]
+                        List connected Wi-Fi clients and traffic statistics
+  config                Run interactive configuration wizard
+  config show           Show current configuration (password masked)
+  config set <k> <v>    Update a configuration value (e.g. ssid, password)
+  logs [--service S]    View application, hostapd, or dnsmasq logs
+  doctor                Run system, driver, and network diagnostics
+  install               Install dependencies and system files
+  uninstall             Remove application files and optional config
+
+Options:
+  -h, --help            Show this help message
+  -v, --version         Show version information
+EOF
+}
+
+main() {
+    local cmd="${1:-}"
+    if [[ -z "${cmd}" ]]; then
+        print_help
+        exit 0
+    fi
+    shift
+
+    case "${cmd}" in
+        -h|--help|help)
+            print_help
+            ;;
+        -v|--version|version)
+            printf 'ubuntu-hotspot %s\n' "${HOTSPOT_VERSION}"
+            ;;
+        start)      cmd_start "$@" ;;
+        stop)       cmd_stop "$@" ;;
+        restart)    cmd_restart "$@" ;;
+        status)     cmd_status "$@" ;;
+        devices)    cmd_devices "$@" ;;
+        config)     cmd_config "$@" ;;
+        logs)       cmd_logs "$@" ;;
+        doctor)     cmd_doctor "$@" ;;
+        install)    cmd_install "$@" ;;
+        uninstall)  cmd_uninstall "$@" ;;
+        *)
+            die "Unknown command '${cmd}'. Run 'ubuntu-hotspot --help' for usage."
+            ;;
+    esac
+}
+
+main "$@"
