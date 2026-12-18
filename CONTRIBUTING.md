@@ -2,10 +2,20 @@
 
 Thank you for your interest in contributing!
 
+## Branching & Release Flow
+
+This repository uses a three-tier promotion chain:
+
+- **`dev`** *(development)*: All feature and bug-fix PRs (`feat/*`, `fix/*`) must target `dev` first.
+- **`staging`** *(pre-prod)*: Verified changes from `dev` are merged into `staging` for pre-production / hardware testing.
+- **`main`** *(production)*: Stable, release-ready code promoted from `staging`.
+
 ## Development Setup
 
-1. Clone the repository and create a feature branch:
+1. Clone the repository and branch off `dev`:
    ```bash
+   git checkout dev
+   git pull origin dev
    git checkout -b feat/your-feature-name
    ```
 2. Run the linter and mocked unit test suite:
