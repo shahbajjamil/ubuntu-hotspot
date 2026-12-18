@@ -224,6 +224,78 @@ nm_is_running() {
     command -v nmcli >/dev/null 2>&1 && [[ "$(nmcli -t -f RUNNING general 2>/dev/null || true)" == "running" ]]
 }
 
+nm_get_active_connection_for_device() {
+    local iface="$1"
+    if ! nm_is_running; then
+        return 0
+    fi
+    nmcli -t -f NAME,DEVICE connection show --active 2>/dev/null | \
+        awk -F: -v dev="${iface}" '$2==dev {print $1; exit}' || true
+}
+
+nm_switch_to_2g() {
+    local iface="$1"
+    if ! nm_is_running; then
+        return 1
+    fi
+
+    local nm_conn
+    nm_conn="$(nm_get_active_connection_for_device "${iface}")"
+    if [[ -z "${nm_conn}" ]]; then
+        return 1
+    fi
+
+    local prev_band
+    prev_band="$(nmcli -g 802-11-wireless.band connection show "${nm_conn}" 2>/dev/null | head -n 1 || true)"
+    if [[ "${prev_band}" == "bg" ]]; then
+        return 1
+    fi
+
+    state_set "NM_SWITCHED_CONN" "${nm_conn}"
+    state_set "NM_PREV_BAND" "${prev_band}"
+
+    log_info "Switching upstream connection '${nm_conn}' to 2.4 GHz for hotspot compatibility..."
+    if ! nmcli connection modify "${nm_conn}" 802-11-wireless.band bg >/dev/null 2>&1 || \
+       ! nmcli connection up "${nm_conn}" >/dev/null 2>&1; then
+        log_warn "Could not switch '${nm_conn}' to 2.4 GHz; restoring previous band..."
+        nmcli connection modify "${nm_conn}" 802-11-wireless.band "${prev_band}" >/dev/null 2>&1 || true
+        nmcli connection up "${nm_conn}" >/dev/null 2>&1 || true
+        state_set "NM_SWITCHED_CONN" ""
+        return 1
+    fi
+
+    local ticks=0
+    while [[ ${ticks} -lt 20 ]]; do
+        local freq
+        freq="$(iw dev "${iface}" link 2>/dev/null | awk '/freq:/ {print $2; exit}' || true)"
+        local freq_int="${freq%%.*}"
+        if [[ -n "${freq_int}" && "${freq_int}" -ge 2400 && "${freq_int}" -le 2499 ]]; then
+            log_info "Upstream '${nm_conn}' reconnected on 2.4 GHz (${freq} MHz)."
+            return 0
+        fi
+        sleep 0.5
+        ticks=$((ticks + 1))
+    done
+
+    log_warn "Upstream '${nm_conn}' did not reconnect on 2.4 GHz; restoring previous band..."
+    nmcli connection modify "${nm_conn}" 802-11-wireless.band "${prev_band}" >/dev/null 2>&1 || true
+    nmcli connection up "${nm_conn}" >/dev/null 2>&1 || true
+    state_set "NM_SWITCHED_CONN" ""
+    return 1
+}
+
+nm_restore_band() {
+    local nm_conn="${1:-}"
+    local prev_band="${2:-}"
+    if [[ -z "${nm_conn}" ]] || ! nm_is_running; then
+        return 0
+    fi
+
+    log_info "Restoring '${nm_conn}' back to previous Wi-Fi band (${prev_band:-auto})..."
+    nmcli connection modify "${nm_conn}" 802-11-wireless.band "${prev_band}" >/dev/null 2>&1 || true
+    nmcli connection up "${nm_conn}" >/dev/null 2>&1 || true
+}
+
 nm_get_managed_state() {
     local iface="$1"
     if ! nm_is_running; then

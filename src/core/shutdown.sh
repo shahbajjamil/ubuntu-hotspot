@@ -16,7 +16,7 @@ hotspot_shutdown_internal() {
         return 0
     fi
 
-    local ap_iface upstream_iface fw_backend prev_ip_fwd cidr added_ip created_ap nm_prev
+    local ap_iface upstream_iface fw_backend prev_ip_fwd cidr added_ip created_ap nm_prev nm_switched_conn nm_prev_band
     ap_iface="$(state_get "AP_INTERFACE" "${AP_INTERFACE:-ap0}")"
     upstream_iface="$(state_get "UPSTREAM_INTERFACE" "")"
     fw_backend="$(state_get "FIREWALL_BACKEND" "")"
@@ -25,6 +25,8 @@ hotspot_shutdown_internal() {
     added_ip="$(state_get "ADDED_GATEWAY_IP" "0")"
     created_ap="$(state_get "CREATED_AP_IFACE" "0")"
     nm_prev="$(state_get "NM_PREV_MANAGED" "unavailable")"
+    nm_switched_conn="$(state_get "NM_SWITCHED_CONN" "")"
+    nm_prev_band="$(state_get "NM_PREV_BAND" "")"
 
     # 1. Stop dnsmasq
     stop_dnsmasq
@@ -48,7 +50,12 @@ hotspot_shutdown_internal() {
         nm_restore_managed "${ap_iface}" "${nm_prev}"
     fi
 
-    # 7. Clean up runtime state
+    # 7. Restore upstream Wi-Fi band if auto-switched to 2.4 GHz on startup
+    if [[ -n "${nm_switched_conn}" ]] && declare -F nm_restore_band >/dev/null 2>&1; then
+        nm_restore_band "${nm_switched_conn}" "${nm_prev_band}"
+    fi
+
+    # 8. Clean up runtime state
     state_clear
 
     if [[ "${quiet_if_stopped}" -eq 0 ]]; then

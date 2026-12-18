@@ -167,6 +167,14 @@ select_channel_and_band() {
             else
                 die "Selected channel ${selected_channel} and 2.4 GHz fallback channels cannot be used for AP mode on ${phy}."
             fi
+        elif [[ "${cfg_channel}" == "auto" && "${selected_channel}" -ge 32 && "${AUTO_SWITCH_2G:-true}" == "true" ]] && \
+             declare -F nm_switch_to_2g >/dev/null 2>&1 && nm_switch_to_2g "${upstream_iface}"; then
+            freq_mhz="$(get_upstream_freq_mhz "${upstream_iface}")"
+            selected_channel="$(freq_to_channel "${freq_mhz}" || true)"
+            selected_band="$(channel_to_band "${selected_channel}" || true)"
+            if [[ -z "${selected_channel}" || -z "${selected_band}" ]] || ! is_channel_allowed "${phy}" "${selected_channel}"; then
+                die "Switched to 2.4 GHz (${freq_mhz:-unknown} MHz), but channel '${selected_channel:-unknown}' is not usable for AP mode on ${phy}."
+            fi
         else
             local driver=""
             if declare -F get_driver_for_interface >/dev/null 2>&1; then
@@ -174,7 +182,15 @@ select_channel_and_band() {
             fi
             if [[ "${driver}" == "iwlwifi" && "${selected_channel}" -ge 32 ]]; then
                 log_error "Intel 'iwlwifi' restricts 5 GHz AP mode (LAR/no-IR) on single-channel adapters."
-                log_error "Fix: Connect '${upstream_iface}' to a 2.4 GHz Wi-Fi network (or use wired/USB Wi-Fi)."
+                local nm_conn=""
+                if declare -F nm_get_active_connection_for_device >/dev/null 2>&1; then
+                    nm_conn="$(nm_get_active_connection_for_device "${upstream_iface}")"
+                fi
+                if [[ -n "${nm_conn}" ]]; then
+                    log_error "Fix: Switch '${nm_conn}' to 2.4 GHz: sudo nmcli connection modify \"${nm_conn}\" 802-11-wireless.band bg && sudo nmcli connection up \"${nm_conn}\""
+                else
+                    log_error "Fix: Connect '${upstream_iface}' to a 2.4 GHz Wi-Fi network (or use wired/USB Wi-Fi)."
+                fi
             elif [[ "${selected_channel}" -ge 32 ]]; then
                 log_error "Fix: Set your country code (sudo ubuntu-hotspot config set country <CODE>) or connect upstream to a non-DFS / 2.4 GHz network."
             fi

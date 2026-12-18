@@ -79,6 +79,18 @@ validate_security() {
     fi
 }
 
+validate_bool() {
+    local name="$1"
+    local val="$2"
+    case "${val}" in
+        true|false) return 0 ;;
+        *)
+            log_error "${name} must be 'true' or 'false'."
+            return 1
+            ;;
+    esac
+}
+
 validate_network_params() {
     local gateway="$1"
     local subnet="$2"
@@ -137,6 +149,7 @@ validate_all_config() {
     validate_band "${BAND:-auto}" || return 1
     validate_channel "${CHANNEL:-auto}" || return 1
     validate_security "${SECURITY:-wpa2}" || return 1
+    validate_bool "AUTO_SWITCH_2G" "${AUTO_SWITCH_2G:-true}" || return 1
     validate_network_params "${GATEWAY:-}" "${SUBNET:-}" "${DHCP_START:-}" "${DHCP_END:-}" || return 1
 }
 
@@ -159,6 +172,7 @@ save_config_file() {
         printf 'BAND=%q\n' "${BAND}"
         printf 'CHANNEL=%q\n' "${CHANNEL}"
         printf 'SECURITY=%q\n' "${SECURITY}"
+        printf 'AUTO_SWITCH_2G=%q\n' "${AUTO_SWITCH_2G:-true}"
     } | atomic_write_file "${HOTSPOT_CONFIG_FILE}" "0600"
 }
 
@@ -183,6 +197,7 @@ config_show() {
     printf '  Band:               %s\n' "${BAND:-auto}"
     printf '  Channel:            %s\n' "${CHANNEL:-auto}"
     printf '  Security:           %s\n' "${SECURITY:-wpa2}"
+    printf '  Auto Switch 2.4GHz: %s\n' "${AUTO_SWITCH_2G:-true}"
 }
 
 config_set() {
@@ -253,6 +268,10 @@ config_set() {
         security)
             validate_security "${val}" || exit 1
             SECURITY="${val}"
+            ;;
+        auto_switch_2g)
+            validate_bool "AUTO_SWITCH_2G" "${val}" || exit 1
+            AUTO_SWITCH_2G="${val}"
             ;;
         *)
             die "Unknown configuration key '${key}'."
