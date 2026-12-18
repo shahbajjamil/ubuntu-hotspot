@@ -53,7 +53,8 @@ Commands:
   status                Show hotspot, daemon, interface, and sharing status
   devices [--json|--watch]
                         List connected Wi-Fi clients and traffic statistics
-  config                Run interactive configuration wizard
+  config                Quick setup (SSID and password only)
+  config --full         Full interactive setup (all network settings)
   config show           Show current configuration (password masked)
   config set <k> <v>    Update a configuration value (e.g. ssid, password)
   logs [--service S]    View application, hostapd, or dnsmasq logs

@@ -295,12 +295,13 @@ config_set() {
 }
 
 config_wizard() {
+    local mode="${1:-quick}"
     require_root
     load_runtime_config
 
     printf 'Ubuntu Hotspot WiFi - Interactive Configuration\n\n'
 
-    local input_ssid input_pass input_cc input_upstream input_ap input_gw
+    local input_ssid input_pass
     read -r -p "Hotspot SSID [${SSID:-UbuntuHotspot}]: " input_ssid
     SSID="${input_ssid:-${SSID:-UbuntuHotspot}}"
     validate_ssid "${SSID}" || exit 1
@@ -321,9 +322,8 @@ config_wizard() {
         fi
     done
 
-    local adv_choice=""
-    read -r -p "Configure advanced network settings (country, interfaces, gateway IP)? [y/N]: " adv_choice
-    if [[ "${adv_choice}" =~ ^[Yy]$ ]]; then
+    if [[ "${mode}" == "full" ]]; then
+        local input_cc input_upstream input_ap input_gw input_sub input_dstart input_dend input_auto2g
         read -r -p "Country Code ('auto' or 2-letter ISO) [${COUNTRY_CODE:-auto}]: " input_cc
         COUNTRY_CODE="${input_cc:-${COUNTRY_CODE:-auto}}"
         if [[ "$(tr '[:upper:]' '[:lower:]' <<< "${COUNTRY_CODE}")" == "auto" ]]; then
@@ -341,6 +341,18 @@ config_wizard() {
 
         read -r -p "Gateway IP [${GATEWAY:-10.42.0.1}]: " input_gw
         GATEWAY="${input_gw:-${GATEWAY:-10.42.0.1}}"
+
+        read -r -p "Subnet [${SUBNET:-10.42.0.0/24}]: " input_sub
+        SUBNET="${input_sub:-${SUBNET:-10.42.0.0/24}}"
+
+        read -r -p "DHCP Start [${DHCP_START:-10.42.0.10}]: " input_dstart
+        DHCP_START="${input_dstart:-${DHCP_START:-10.42.0.10}}"
+
+        read -r -p "DHCP End [${DHCP_END:-10.42.0.100}]: " input_dend
+        DHCP_END="${input_dend:-${DHCP_END:-10.42.0.100}}"
+
+        read -r -p "Auto-switch 5GHz upstream to 2.4GHz if needed (true/false) [${AUTO_SWITCH_2G:-true}]: " input_auto2g
+        AUTO_SWITCH_2G="${input_auto2g:-${AUTO_SWITCH_2G:-true}}"
     fi
 
     validate_all_config || exit 1
@@ -359,11 +371,14 @@ cmd_config() {
         set)
             config_set "$@"
             ;;
+        --full|full)
+            config_wizard "full"
+            ;;
         wizard)
-            config_wizard
+            config_wizard "quick"
             ;;
         *)
-            die "Unknown config subcommand '${sub}'. Use: config, config show, config set <key> <value>."
+            die "Unknown config subcommand '${sub}'. Use: config, config --full, config show, config set <key> <value>."
             ;;
     esac
 }
