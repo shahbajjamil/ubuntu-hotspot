@@ -47,7 +47,7 @@ start_dnsmasq() {
     chmod 0640 "${log_file}"
 
     log_info "Starting dnsmasq DHCP service..."
-    if ! dnsmasq --conf-file="${conf_path}" >> "${log_file}" 2>&1; then
+    if ! dnsmasq --conf-file="${conf_path}" >> "${log_file}" 2>&1 9>&-; then
         log_error "dnsmasq failed to launch. Recent log output:"
         tail -n 15 "${log_file}" >&2 || true
         return 1

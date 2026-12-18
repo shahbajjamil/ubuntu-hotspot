@@ -47,7 +47,7 @@ start_hostapd() {
     chmod 0640 "${log_file}"
 
     log_info "Starting hostapd on '${ap_iface}'..."
-    if ! hostapd -B -P "${pid_file}" "${conf_path}" >> "${log_file}" 2>&1; then
+    if ! hostapd -B -P "${pid_file}" "${conf_path}" >> "${log_file}" 2>&1 9>&-; then
         log_error "hostapd failed to launch. Recent log output:"
         tail -n 15 "${log_file}" >&2 || true
         return 1
