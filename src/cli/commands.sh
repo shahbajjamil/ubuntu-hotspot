@@ -374,7 +374,7 @@ cmd_update() {
 
     local tmp_dir
     tmp_dir="$(mktemp -d)"
-    trap 'rm -rf "${tmp_dir}"' RETURN
+    trap 'rm -rf "${tmp_dir:-}"; trap - RETURN' RETURN
 
     local archive_url="https://github.com/${repo}/archive/${ref}.tar.gz"
     log_info "Downloading ubuntu-hotspot (${ref}) from ${repo}..."
