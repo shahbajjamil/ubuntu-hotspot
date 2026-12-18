@@ -262,6 +262,9 @@ cmd_doctor() {
                     _doc_ok "Upstream channel ${ch} (${freq} MHz) is compatible for AP"
                 else
                     _doc_err "Upstream channel ${ch:-unknown} (${freq} MHz) is DFS/no-IR/disabled for AP"
+                    if [[ "${driver}" == "iwlwifi" ]]; then
+                        _doc_warn "Intel 'iwlwifi' often blocks 5 GHz AP mode (LAR/no-IR); connect upstream to 2.4 GHz or set COUNTRY_CODE."
+                    fi
                 fi
             fi
         fi
@@ -288,9 +291,11 @@ cmd_doctor() {
 
     # 6. Regulatory domain
     local reg
-    reg="$(iw reg get 2>/dev/null | awk '/country / {print $2; exit}' || true)"
-    if [[ -n "${reg}" ]]; then
-        _doc_ok "Regulatory domain: ${reg%:}"
+    reg="$(iw reg get 2>/dev/null | awk '/country / {gsub(/:/, "", $2); print $2; exit}' || true)"
+    if [[ "${reg}" == "00" ]]; then
+        _doc_warn "Regulatory domain is '00' (unset). Set COUNTRY_CODE (e.g., sudo ubuntu-hotspot config set country IN) and run: sudo iw reg set <CODE>"
+    elif [[ -n "${reg}" ]]; then
+        _doc_ok "Regulatory domain: ${reg}"
     else
         _doc_warn "Could not read regulatory domain (iw reg get)"
     fi

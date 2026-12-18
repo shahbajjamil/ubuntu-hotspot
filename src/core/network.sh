@@ -80,11 +80,30 @@ is_channel_allowed() {
     return 0
 }
 
+ensure_regulatory_domain() {
+    local country_code="${1:-}"
+    if [[ -z "${country_code}" || "${country_code}" == "00" ]]; then
+        return 0
+    fi
+    local current_reg
+    current_reg="$(iw reg get 2>/dev/null | awk '/country / {gsub(/:/, "", $2); print $2; exit}' || true)"
+    if [[ "${current_reg}" == "00" ]]; then
+        log_info "Regulatory domain is '00' (unset); applying country code '${country_code}'..."
+        if iw reg set "${country_code}" 2>/dev/null; then
+            sleep 0.5
+        else
+            log_warn "Failed to set regulatory domain to '${country_code}'."
+        fi
+    fi
+}
+
 select_channel_and_band() {
     local upstream_iface="$1"
     local phy="$2"
     local cfg_band="${3:-auto}"
     local cfg_channel="${4:-auto}"
+
+    ensure_regulatory_domain "${COUNTRY_CODE:-US}"
 
     local selected_channel=""
     local selected_band=""
@@ -123,7 +142,40 @@ select_channel_and_band() {
     fi
 
     if ! is_channel_allowed "${phy}" "${selected_channel}"; then
-        die "Selected channel ${selected_channel} cannot be used for AP mode on ${phy}."
+        local max_ch=1
+        if declare -F get_phy_max_concurrent_channels >/dev/null 2>&1; then
+            max_ch="$(get_phy_max_concurrent_channels "${phy}")"
+        fi
+
+        if [[ "${cfg_channel}" == "auto" && "${max_ch}" -ge 2 ]]; then
+            local fallback_ch=""
+            local candidate
+            for candidate in 6 1 11; do
+                if is_channel_allowed "${phy}" "${candidate}" 2>/dev/null; then
+                    fallback_ch="${candidate}"
+                    break
+                fi
+            done
+            if [[ -n "${fallback_ch}" ]]; then
+                log_warn "Channel ${selected_channel} is restricted; falling back to 2.4 GHz channel ${fallback_ch} (multi-channel supported)."
+                selected_channel="${fallback_ch}"
+                selected_band="g"
+            else
+                die "Selected channel ${selected_channel} and 2.4 GHz fallback channels cannot be used for AP mode on ${phy}."
+            fi
+        else
+            local driver=""
+            if declare -F get_driver_for_interface >/dev/null 2>&1; then
+                driver="$(get_driver_for_interface "${upstream_iface}")"
+            fi
+            if [[ "${driver}" == "iwlwifi" && "${selected_channel}" -ge 32 ]]; then
+                log_error "Intel 'iwlwifi' restricts 5 GHz AP mode (LAR/no-IR) on single-channel adapters."
+                log_error "Fix: Connect '${upstream_iface}' to a 2.4 GHz Wi-Fi network (or use wired/USB Wi-Fi)."
+            elif [[ "${selected_channel}" -ge 32 ]]; then
+                log_error "Fix: Set your country code (sudo ubuntu-hotspot config set country <CODE>) or connect upstream to a non-DFS / 2.4 GHz network."
+            fi
+            die "Selected channel ${selected_channel} cannot be used for AP mode on ${phy}."
+        fi
     fi
 
     # shellcheck disable=SC2034
