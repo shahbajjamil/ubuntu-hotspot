@@ -7,7 +7,7 @@ fi
 readonly _UBUNTU_HOTSPOT_COMMON_SH=1
 
 # shellcheck disable=SC2034
-readonly HOTSPOT_VERSION="0.1.0"
+readonly HOTSPOT_VERSION="0.2.0"
 # shellcheck disable=SC2034
 readonly HOTSPOT_APP_NAME="ubuntu-hotspot"
 
