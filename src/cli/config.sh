@@ -76,10 +76,13 @@ validate_channel() {
 
 validate_security() {
     local sec="$1"
-    if [[ "${sec}" != "wpa2" ]]; then
-        log_error "Unsupported SECURITY '${sec}'. Only 'wpa2' is currently supported."
-        return 1
-    fi
+    case "${sec}" in
+        wpa2|open) return 0 ;;
+        *)
+            log_error "Unsupported SECURITY '${sec}'. Use 'wpa2' or 'open'."
+            return 1
+            ;;
+    esac
 }
 
 validate_bool() {
@@ -182,7 +185,13 @@ save_config_file() {
 config_show() {
     load_runtime_config
     local pw_display="<not set>"
-    if [[ -n "${PASSWORD:-}" ]]; then
+    if [[ "${SECURITY:-wpa2}" == "open" || -z "${PASSWORD:-}" ]]; then
+        if [[ "${SECURITY:-wpa2}" == "open" ]]; then
+            pw_display="<none (open network)>"
+        else
+            pw_display="<not set> (run: sudo ubuntu-hotspot config set password <passphrase>)"
+        fi
+    else
         pw_display="******** (configured)"
     fi
 
@@ -221,8 +230,17 @@ config_set() {
             SSID="${val}"
             ;;
         password|passphrase)
-            validate_password "${val}" || exit 1
-            PASSWORD="${val}"
+            if [[ -z "${val}" ]]; then
+                PASSWORD=""
+                SECURITY="open"
+                log_warn "Empty password set; switching SECURITY to 'open' (no Wi-Fi password)."
+            else
+                validate_password "${val}" || exit 1
+                PASSWORD="${val}"
+                if [[ "${SECURITY:-wpa2}" == "open" ]]; then
+                    SECURITY="wpa2"
+                fi
+            fi
             ;;
         upstream|upstream_interface)
             validate_interface_name "${val}" || exit 1
@@ -273,8 +291,12 @@ config_set() {
             CHANNEL="${val}"
             ;;
         security)
+            val="$(tr '[:upper:]' '[:lower:]' <<< "${val}")"
             validate_security "${val}" || exit 1
             SECURITY="${val}"
+            if [[ "${SECURITY}" == "open" ]]; then
+                PASSWORD=""
+            fi
             ;;
         auto_switch_2g)
             validate_bool "AUTO_SWITCH_2G" "${val}" || exit 1
@@ -306,18 +328,30 @@ config_wizard() {
     SSID="${input_ssid:-${SSID:-UbuntuHotspot}}"
     validate_ssid "${SSID}" || exit 1
 
+    local pw_prompt="Hotspot WPA2 Password (8-63 chars, or leave blank for open network): "
+    if [[ -n "${PASSWORD:-}" ]]; then
+        pw_prompt="Hotspot WPA2 Password (8-63 chars, leave blank to keep current, or type 'none' for open): "
+    fi
+
     while true; do
-        read -r -s -p "Hotspot WPA2 Password (8-63 chars, leave blank to keep current): " input_pass
+        read -r -s -p "${pw_prompt}" input_pass
         printf '\n'
         if [[ -z "${input_pass}" ]]; then
             if [[ -z "${PASSWORD:-}" ]]; then
-                printf 'Password cannot be empty. Please enter 8-63 characters.\n'
-                continue
+                SECURITY="open"
+                log_warn "No password entered; configuring an open (unencrypted) hotspot."
+                break
             fi
+            break
+        elif [[ "${input_pass}" == "none" ]]; then
+            PASSWORD=""
+            SECURITY="open"
+            log_warn "Password cleared; configuring an open (unencrypted) hotspot."
             break
         fi
         if validate_password "${input_pass}"; then
             PASSWORD="${input_pass}"
+            SECURITY="wpa2"
             break
         fi
     done

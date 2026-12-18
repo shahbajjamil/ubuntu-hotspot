@@ -15,8 +15,10 @@ generate_hostapd_conf() {
     local channel="$6"
     local conf_path="${HOTSPOT_HOSTAPD_CONF}"
 
-    if [[ -z "${password}" ]]; then
-        die "Hotspot password is not set. Run 'sudo ubuntu-hotspot config set password <passphrase>' first."
+    local security="${7:-${SECURITY:-wpa2}}"
+
+    if [[ "${security}" != "open" && -z "${password}" ]]; then
+        die "Hotspot password is not set. Run 'sudo ubuntu-hotspot config set password <passphrase>' or set security to 'open'."
     fi
 
     {
@@ -29,10 +31,12 @@ generate_hostapd_conf() {
         printf 'ieee80211n=1\n'
         printf 'wmm_enabled=1\n'
         printf 'auth_algs=1\n'
-        printf 'wpa=2\n'
-        printf 'wpa_key_mgmt=WPA-PSK\n'
-        printf 'rsn_pairwise=CCMP\n'
-        printf 'wpa_passphrase=%s\n' "${password}"
+        if [[ "${security}" != "open" ]]; then
+            printf 'wpa=2\n'
+            printf 'wpa_key_mgmt=WPA-PSK\n'
+            printf 'rsn_pairwise=CCMP\n'
+            printf 'wpa_passphrase=%s\n' "${password}"
+        fi
     } | atomic_write_file "${conf_path}" "0600"
 }
 

@@ -50,11 +50,13 @@ hotspot_start() {
     check_required_tools
 
     # 2. Validate essential config
-    if [[ -z "${PASSWORD:-}" ]]; then
-        die "Hotspot password is not configured. Run 'sudo ubuntu-hotspot config set password <passphrase>'."
-    fi
-    if [[ "${#PASSWORD}" -lt 8 || "${#PASSWORD}" -gt 63 ]]; then
-        die "Hotspot password must be 8-63 characters."
+    if [[ "${SECURITY:-wpa2}" != "open" ]]; then
+        if [[ -z "${PASSWORD:-}" ]]; then
+            die "Hotspot password is not configured. Run 'sudo ubuntu-hotspot config set password <passphrase>' (or set security to 'open')."
+        fi
+        if [[ "${#PASSWORD}" -lt 8 || "${#PASSWORD}" -gt 63 ]]; then
+            die "Hotspot password must be 8-63 characters."
+        fi
     fi
     if [[ -z "${SSID:-}" || "${#SSID}" -gt 32 ]]; then
         die "Hotspot SSID must be 1-32 characters."
@@ -116,7 +118,7 @@ hotspot_start() {
     assign_gateway_ip "${ap_iface}" "${GATEWAY}" "${SUBNET}"
 
     # 12-13. Generate and start hostapd
-    generate_hostapd_conf "${ap_iface}" "${SSID}" "${PASSWORD}" "${RESOLVED_COUNTRY_CODE:-${COUNTRY_CODE:-US}}" "${SELECTED_BAND}" "${SELECTED_CHANNEL}"
+    generate_hostapd_conf "${ap_iface}" "${SSID}" "${PASSWORD:-}" "${RESOLVED_COUNTRY_CODE:-${COUNTRY_CODE:-US}}" "${SELECTED_BAND}" "${SELECTED_CHANNEL}" "${SECURITY:-wpa2}"
     start_hostapd "${ap_iface}"
 
     # 14. Generate and start dnsmasq
