@@ -3,6 +3,17 @@
 All notable changes to **Ubuntu Hotspot WiFi** will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-18
+
+### Added
+- **Timezone-Based Country Code (`COUNTRY_CODE="auto"`)**: Automatically detects the ISO 3166-1 country code from the system timezone (`timedatectl` / `/etc/timezone` / `/etc/localtime` + `zone1970.tab`).
+- **Quick vs. Full Config Wizard**: `sudo ubuntu-hotspot config` now prompts only for SSID and Password; `sudo ubuntu-hotspot config --full` exposes all advanced network options.
+- **Open (No-Password) Hotspot Support**: Supports `SECURITY="open"` (or leaving password blank / typing `none` in the wizard) and displays `<none (open network)>` in `config show`.
+- **`ubuntu-hotspot config reset`**: Resets configuration to defaults (`-y` / `--yes` for non-interactive reset).
+
+### Changed
+- **`ubuntu-hotspot doctor`**: Reports `[WARN]` instead of `[ERROR]` on restricted 5 GHz channels when `AUTO_SWITCH_2G=true` and NetworkManager is active.
+
 ## [0.2.0] - 2026-12-18
 
 ### Added
