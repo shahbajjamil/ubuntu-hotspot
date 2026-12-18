@@ -321,23 +321,27 @@ config_wizard() {
         fi
     done
 
-    read -r -p "Country Code ('auto' or 2-letter ISO) [${COUNTRY_CODE:-auto}]: " input_cc
-    COUNTRY_CODE="${input_cc:-${COUNTRY_CODE:-auto}}"
-    if [[ "$(tr '[:upper:]' '[:lower:]' <<< "${COUNTRY_CODE}")" == "auto" ]]; then
-        COUNTRY_CODE="auto"
-    else
-        COUNTRY_CODE="$(tr '[:lower:]' '[:upper:]' <<< "${COUNTRY_CODE}")"
+    local adv_choice=""
+    read -r -p "Configure advanced network settings (country, interfaces, gateway IP)? [y/N]: " adv_choice
+    if [[ "${adv_choice}" =~ ^[Yy]$ ]]; then
+        read -r -p "Country Code ('auto' or 2-letter ISO) [${COUNTRY_CODE:-auto}]: " input_cc
+        COUNTRY_CODE="${input_cc:-${COUNTRY_CODE:-auto}}"
+        if [[ "$(tr '[:upper:]' '[:lower:]' <<< "${COUNTRY_CODE}")" == "auto" ]]; then
+            COUNTRY_CODE="auto"
+        else
+            COUNTRY_CODE="$(tr '[:lower:]' '[:upper:]' <<< "${COUNTRY_CODE}")"
+        fi
+        validate_country_code "${COUNTRY_CODE}" || exit 1
+
+        read -r -p "Upstream Interface (or 'auto') [${UPSTREAM_INTERFACE:-auto}]: " input_upstream
+        UPSTREAM_INTERFACE="${input_upstream:-${UPSTREAM_INTERFACE:-auto}}"
+
+        read -r -p "AP Virtual Interface [${AP_INTERFACE:-ap0}]: " input_ap
+        AP_INTERFACE="${input_ap:-${AP_INTERFACE:-ap0}}"
+
+        read -r -p "Gateway IP [${GATEWAY:-10.42.0.1}]: " input_gw
+        GATEWAY="${input_gw:-${GATEWAY:-10.42.0.1}}"
     fi
-    validate_country_code "${COUNTRY_CODE}" || exit 1
-
-    read -r -p "Upstream Interface (or 'auto') [${UPSTREAM_INTERFACE:-auto}]: " input_upstream
-    UPSTREAM_INTERFACE="${input_upstream:-${UPSTREAM_INTERFACE:-auto}}"
-
-    read -r -p "AP Virtual Interface [${AP_INTERFACE:-ap0}]: " input_ap
-    AP_INTERFACE="${input_ap:-${AP_INTERFACE:-ap0}}"
-
-    read -r -p "Gateway IP [${GATEWAY:-10.42.0.1}]: " input_gw
-    GATEWAY="${input_gw:-${GATEWAY:-10.42.0.1}}"
 
     validate_all_config || exit 1
     save_config_file
