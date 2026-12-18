@@ -394,6 +394,30 @@ config_wizard() {
     log_info "Configuration saved securely to ${HOTSPOT_CONFIG_FILE} (mode 0600)."
 }
 
+config_reset() {
+    require_root
+    local auto_yes=0
+    if [[ "${1:-}" == "-y" || "${1:-}" == "--yes" ]]; then
+        auto_yes=1
+    fi
+
+    if [[ ${auto_yes} -eq 0 ]]; then
+        local ans=""
+        read -r -p "Reset configuration (${HOTSPOT_CONFIG_FILE}) to defaults? [y/N]: " ans
+        if [[ ! "${ans}" =~ ^[Yy]$ ]]; then
+            log_info "Configuration reset cancelled."
+            return 0
+        fi
+    fi
+
+    local default_conf="${HOTSPOT_ROOT_DIR:-}/config/default.conf"
+    [[ -f "${default_conf}" ]] || die "Default configuration template not found at ${default_conf}."
+    # shellcheck disable=SC1090
+    source "${default_conf}"
+    save_config_file
+    log_info "Configuration reset to defaults in ${HOTSPOT_CONFIG_FILE}."
+}
+
 cmd_config() {
     local sub="${1:-wizard}"
     shift || true
@@ -405,6 +429,9 @@ cmd_config() {
         set)
             config_set "$@"
             ;;
+        reset)
+            config_reset "$@"
+            ;;
         --full|full)
             config_wizard "full"
             ;;
@@ -412,7 +439,7 @@ cmd_config() {
             config_wizard "quick"
             ;;
         *)
-            die "Unknown config subcommand '${sub}'. Use: config, config --full, config show, config set <key> <value>."
+            die "Unknown config subcommand '${sub}'. Use: config, config --full, config show, config set <key> <value>, config reset."
             ;;
     esac
 }

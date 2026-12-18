@@ -57,6 +57,7 @@ Commands:
   config --full         Full interactive setup (all network settings)
   config show           Show current configuration (password masked)
   config set <k> <v>    Update a configuration value (e.g. ssid, password)
+  config reset [-y]     Reset configuration to defaults
   logs [--service S]    View application, hostapd, or dnsmasq logs
   doctor                Run system, driver, and network diagnostics
   install               Install dependencies and system files
