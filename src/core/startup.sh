@@ -116,7 +116,7 @@ hotspot_start() {
     assign_gateway_ip "${ap_iface}" "${GATEWAY}" "${SUBNET}"
 
     # 12-13. Generate and start hostapd
-    generate_hostapd_conf "${ap_iface}" "${SSID}" "${PASSWORD}" "${COUNTRY_CODE}" "${SELECTED_BAND}" "${SELECTED_CHANNEL}"
+    generate_hostapd_conf "${ap_iface}" "${SSID}" "${PASSWORD}" "${RESOLVED_COUNTRY_CODE:-${COUNTRY_CODE:-US}}" "${SELECTED_BAND}" "${SELECTED_CHANNEL}"
     start_hostapd "${ap_iface}"
 
     # 14. Generate and start dnsmasq

@@ -84,6 +84,61 @@ is_channel_allowed() {
     return 0
 }
 
+detect_country_code_from_timezone() {
+    local tz="${HOTSPOT_TIMEZONE_OVERRIDE:-}"
+
+    if [[ -z "${tz}" ]] && command -v timedatectl >/dev/null 2>&1; then
+        tz="$(timedatectl show -p Timezone --value 2>/dev/null || true)"
+    fi
+    if [[ -z "${tz}" && -r /etc/timezone ]]; then
+        tz="$(tr -d '[:space:]' < /etc/timezone 2>/dev/null || true)"
+    fi
+    if [[ -z "${tz}" && -L /etc/localtime ]]; then
+        local target
+        target="$(readlink -f /etc/localtime 2>/dev/null || readlink /etc/localtime 2>/dev/null || true)"
+        if [[ "${target}" == *"/zoneinfo/"* ]]; then
+            tz="${target#*/zoneinfo/}"
+        fi
+    fi
+
+    [[ -n "${tz}" ]] || return 1
+
+    local tab_file=""
+    for tab_file in /usr/share/zoneinfo/zone1970.tab /usr/share/zoneinfo/zone.tab; do
+        if [[ -r "${tab_file}" ]]; then
+            local cc
+            cc="$(awk -v tz="${tz}" '!/^#/ && $3 == tz {split($1, a, ","); print a[1]; exit}' "${tab_file}" 2>/dev/null || true)"
+            if [[ "${cc}" =~ ^[A-Z]{2}$ ]]; then
+                printf '%s' "${cc}"
+                return 0
+            fi
+        fi
+    done
+
+    return 1
+}
+
+resolve_country_code() {
+    local cfg_cc="${1:-auto}"
+    if [[ -n "${cfg_cc}" && "${cfg_cc}" != "auto" ]]; then
+        # shellcheck disable=SC2034
+        RESOLVED_COUNTRY_CODE="${cfg_cc}"
+        return 0
+    fi
+
+    local detected=""
+    detected="$(detect_country_code_from_timezone || true)"
+    if [[ -n "${detected}" ]]; then
+        log_info "Auto-detected country code '${detected}' from system timezone."
+        # shellcheck disable=SC2034
+        RESOLVED_COUNTRY_CODE="${detected}"
+    else
+        log_warn "Could not detect country code from timezone; defaulting to 'US'."
+        # shellcheck disable=SC2034
+        RESOLVED_COUNTRY_CODE="US"
+    fi
+}
+
 ensure_regulatory_domain() {
     local country_code="${1:-}"
     if [[ -z "${country_code}" || "${country_code}" == "00" ]]; then
@@ -107,7 +162,8 @@ select_channel_and_band() {
     local cfg_band="${3:-auto}"
     local cfg_channel="${4:-auto}"
 
-    ensure_regulatory_domain "${COUNTRY_CODE:-US}"
+    resolve_country_code "${COUNTRY_CODE:-auto}"
+    ensure_regulatory_domain "${RESOLVED_COUNTRY_CODE}"
 
     local selected_channel=""
     local selected_band=""

@@ -43,8 +43,11 @@ validate_interface_name() {
 
 validate_country_code() {
     local cc="$1"
+    if [[ "${cc}" == "auto" ]]; then
+        return 0
+    fi
     if [[ ! "${cc}" =~ ^[A-Z]{2}$ ]]; then
-        log_error "COUNTRY_CODE must be a 2-letter uppercase ISO 3166-1 code (e.g., US, IN, GB)."
+        log_error "COUNTRY_CODE must be 'auto' or a 2-letter uppercase ISO 3166-1 code (e.g., US, IN, GB)."
         return 1
     fi
 }
@@ -253,7 +256,11 @@ config_set() {
             DNS_SERVERS="${val}"
             ;;
         country|country_code)
-            val="$(tr '[:lower:]' '[:upper:]' <<< "${val}")"
+            if [[ "$(tr '[:upper:]' '[:lower:]' <<< "${val}")" == "auto" ]]; then
+                val="auto"
+            else
+                val="$(tr '[:lower:]' '[:upper:]' <<< "${val}")"
+            fi
             validate_country_code "${val}" || exit 1
             COUNTRY_CODE="${val}"
             ;;
@@ -314,8 +321,13 @@ config_wizard() {
         fi
     done
 
-    read -r -p "Country Code (2-letter ISO) [${COUNTRY_CODE:-US}]: " input_cc
-    COUNTRY_CODE="$(tr '[:lower:]' '[:upper:]' <<< "${input_cc:-${COUNTRY_CODE:-US}}")"
+    read -r -p "Country Code ('auto' or 2-letter ISO) [${COUNTRY_CODE:-auto}]: " input_cc
+    COUNTRY_CODE="${input_cc:-${COUNTRY_CODE:-auto}}"
+    if [[ "$(tr '[:upper:]' '[:lower:]' <<< "${COUNTRY_CODE}")" == "auto" ]]; then
+        COUNTRY_CODE="auto"
+    else
+        COUNTRY_CODE="$(tr '[:lower:]' '[:upper:]' <<< "${COUNTRY_CODE}")"
+    fi
     validate_country_code "${COUNTRY_CODE}" || exit 1
 
     read -r -p "Upstream Interface (or 'auto') [${UPSTREAM_INTERFACE:-auto}]: " input_upstream

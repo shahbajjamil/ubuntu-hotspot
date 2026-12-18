@@ -156,6 +156,9 @@ assert_eq() {
 
 # Frequency & channel mapping
 assert_eq "2437 MHz -> ch 6" "6" "$(freq_to_channel 2437)"
+if [[ -r /usr/share/zoneinfo/zone1970.tab || -r /usr/share/zoneinfo/zone.tab ]]; then
+    assert_eq "Timezone Asia/Kolkata -> IN" "IN" "$(HOTSPOT_TIMEZONE_OVERRIDE=Asia/Kolkata detect_country_code_from_timezone)"
+fi
 assert_eq "2484 MHz -> ch 14" "14" "$(freq_to_channel 2484)"
 assert_eq "5200 MHz -> ch 40" "40" "$(freq_to_channel 5200)"
 assert_eq "Ch 6 -> band g" "g" "$(channel_to_band 6)"

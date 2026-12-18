@@ -60,6 +60,7 @@ assert_fail "Short password (<8 chars) rejected" validate_password "short"
 assert_fail "Overlong password (>63 chars) rejected" validate_password "$(printf 'a%.0s' {1..64})"
 
 # Country / Band / Channel / Security
+assert_ok "Valid country code auto" validate_country_code "auto"
 assert_ok "Valid country code IN" validate_country_code "IN"
 assert_fail "Lowercase country code rejected" validate_country_code "in"
 assert_ok "Valid band 5" validate_band "5"
