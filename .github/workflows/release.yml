@@ -1,0 +1,57 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build release notes
+        id: notes
+        env:
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          {
+            echo "## Ubuntu Hotspot WiFi ${TAG}"
+            echo ""
+            echo "### Quick Install (One-Line)"
+            echo '```bash'
+            echo "curl -fsSL https://raw.githubusercontent.com/${REPO}/main/install.sh | sudo bash"
+            echo '```'
+            echo "With boot service enabled:"
+            echo '```bash'
+            echo "curl -fsSL https://raw.githubusercontent.com/${REPO}/main/install.sh | sudo bash -s -- --enable-service"
+            echo '```'
+            echo ""
+            echo "### Update Existing Installation"
+            echo '```bash'
+            echo "sudo ubuntu-hotspot update"
+            echo '```'
+            echo ""
+            echo "### Quick Start"
+            echo '```bash'
+            echo "sudo ubuntu-hotspot config"
+            echo "sudo ubuntu-hotspot doctor"
+            echo "sudo ubuntu-hotspot start"
+            echo "sudo ubuntu-hotspot status"
+            echo "sudo ubuntu-hotspot devices"
+            echo '```'
+          } > release_body.md
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Ubuntu Hotspot WiFi ${{ github.ref_name }}
+          body_path: release_body.md
+          generate_release_notes: true
