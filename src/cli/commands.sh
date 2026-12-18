@@ -260,10 +260,12 @@ cmd_doctor() {
                 ch="$(freq_to_channel "${freq}" || true)"
                 if [[ -n "${ch}" ]] && is_channel_allowed "${phy}" "${ch}" 2>/dev/null; then
                     _doc_ok "Upstream channel ${ch} (${freq} MHz) is compatible for AP"
+                elif [[ -n "${ch}" && "${ch}" -ge 32 && "${AUTO_SWITCH_2G:-true}" == "true" ]] && nm_is_running; then
+                    _doc_warn "Upstream channel ${ch} (${freq} MHz) is DFS/no-IR/disabled for AP; 'start' will auto-switch to 2.4 GHz (AUTO_SWITCH_2G=true)."
                 else
                     _doc_err "Upstream channel ${ch:-unknown} (${freq} MHz) is DFS/no-IR/disabled for AP"
                     if [[ "${driver}" == "iwlwifi" ]]; then
-                        _doc_warn "Intel 'iwlwifi' often blocks 5 GHz AP mode (LAR/no-IR); connect upstream to 2.4 GHz or set COUNTRY_CODE."
+                        _doc_warn "Intel 'iwlwifi' often blocks 5 GHz AP mode (LAR/no-IR); connect upstream to 2.4 GHz or enable AUTO_SWITCH_2G."
                     fi
                 fi
             fi
