@@ -57,30 +57,9 @@ get_upstream_freq_mhz() {
     iw dev "${upstream_iface}" link 2>/dev/null | awk '/freq:/ {print $2; exit}' || true
 }
 
-is_ir_concurrent_allowed() {
-    local freq_mhz="$1"
-    local freq="${freq_mhz%%.*}"
-    [[ -n "${freq}" && "${freq}" =~ ^[0-9]+$ ]] || return 1
-
-    iw reg get 2>/dev/null | awk -v f="${freq}" '
-        /IR-CONCURRENT/ {
-            if (match($0, /\([0-9]+ - [0-9]+ @/)) {
-                s = substr($0, RSTART + 1, RLENGTH - 3)
-                split(s, parts, " - ")
-                if (f >= parts[1] + 0 && f <= parts[2] + 0) {
-                    found = 1
-                    exit 0
-                }
-            }
-        }
-        END { exit(found ? 0 : 1) }
-    '
-}
-
 is_channel_allowed() {
     local phy="$1"
     local channel="$2"
-    local upstream_freq_mhz="${3:-}"
     local phy_info
     phy_info="$(iw phy "${phy}" info 2>/dev/null || true)"
 
@@ -99,15 +78,7 @@ is_channel_allowed() {
         return 1
     fi
     if grep -q 'no IR' <<< "${line}"; then
-        if [[ -n "${upstream_freq_mhz}" ]]; then
-            local up_ch
-            up_ch="$(freq_to_channel "${upstream_freq_mhz}" || true)"
-            if [[ "${up_ch}" == "${channel}" ]] && is_ir_concurrent_allowed "${upstream_freq_mhz}"; then
-                log_info "Channel ${channel} permits IR-CONCURRENT AP operation alongside active upstream link."
-                return 0
-            fi
-        fi
-        log_error "Channel ${channel} forbids AP initiation (no IR)."
+        log_error "Channel ${channel} forbids AP initiation (no IR) in hostapd."
         return 1
     fi
     return 0
@@ -174,7 +145,7 @@ select_channel_and_band() {
         fi
     fi
 
-    if ! is_channel_allowed "${phy}" "${selected_channel}" "${freq_mhz}"; then
+    if ! is_channel_allowed "${phy}" "${selected_channel}"; then
         local max_ch=1
         if declare -F get_phy_max_concurrent_channels >/dev/null 2>&1; then
             max_ch="$(get_phy_max_concurrent_channels "${phy}")"

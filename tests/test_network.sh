@@ -179,19 +179,11 @@ select_channel_and_band "wlo1" "phy0" "auto" "auto"
 assert_eq "Auto channel matches upstream 5200 MHz -> 40" "40" "${SELECTED_CHANNEL}"
 assert_eq "Auto band matches ch 40 -> a" "a" "${SELECTED_BAND}"
 
-if is_channel_allowed phy0 44 5220.0 >/dev/null 2>&1; then
-    printf '[PASS] IR-CONCURRENT channel 44 allowed when upstream is 5220 MHz\n'
-    PASS=$((PASS + 1))
-else
-    printf '[FAIL] IR-CONCURRENT channel 44 should be allowed when upstream is 5220 MHz\n' >&2
-    FAIL=$((FAIL + 1))
-fi
-
 if is_channel_allowed phy0 44 >/dev/null 2>&1; then
-    printf '[FAIL] no-IR channel 44 without matching upstream should be rejected\n' >&2
+    printf '[FAIL] no-IR channel 44 should be rejected for hostapd\n' >&2
     FAIL=$((FAIL + 1))
 else
-    printf '[PASS] no-IR channel 44 without matching upstream rejected\n'
+    printf '[PASS] no-IR channel 44 rejected for hostapd\n'
     PASS=$((PASS + 1))
 fi
 

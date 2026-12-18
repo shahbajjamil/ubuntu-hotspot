@@ -258,7 +258,7 @@ cmd_doctor() {
             if [[ -n "${freq}" ]]; then
                 local ch
                 ch="$(freq_to_channel "${freq}" || true)"
-                if [[ -n "${ch}" ]] && is_channel_allowed "${phy}" "${ch}" "${freq}" 2>/dev/null; then
+                if [[ -n "${ch}" ]] && is_channel_allowed "${phy}" "${ch}" 2>/dev/null; then
                     _doc_ok "Upstream channel ${ch} (${freq} MHz) is compatible for AP"
                 else
                     _doc_err "Upstream channel ${ch:-unknown} (${freq} MHz) is DFS/no-IR/disabled for AP"
