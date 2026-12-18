@@ -76,11 +76,20 @@ Wiphy phy0
 		Frequencies:
 			* 5180 MHz [36] (20.0 dBm)
 			* 5200 MHz [40] (20.0 dBm)
+			* 5220 MHz [44] (20.0 dBm) (no IR)
 			* 5260 MHz [52] (20.0 dBm) (radar detection)
 			* 5500 MHz [100] (disabled)
 	valid interface combinations:
 		 * #{ managed } <= 1, #{ AP } <= 1, total <= 2, #channels <= 1
 PHY
+    exit 0
+fi
+if [[ "$1" == "reg" && "$2" == "get" ]]; then
+    cat <<REG
+phy#0 (self-managed)
+country IN: DFS-UNSET
+	(5210 - 5230 @ 80), (6, 22), (N/A), NO-OUTDOOR, AUTO-BW, IR-CONCURRENT, PASSIVE-SCAN
+REG
     exit 0
 fi
 exit 0
@@ -169,6 +178,22 @@ fi
 select_channel_and_band "wlo1" "phy0" "auto" "auto"
 assert_eq "Auto channel matches upstream 5200 MHz -> 40" "40" "${SELECTED_CHANNEL}"
 assert_eq "Auto band matches ch 40 -> a" "a" "${SELECTED_BAND}"
+
+if is_channel_allowed phy0 44 5220.0 >/dev/null 2>&1; then
+    printf '[PASS] IR-CONCURRENT channel 44 allowed when upstream is 5220 MHz\n'
+    PASS=$((PASS + 1))
+else
+    printf '[FAIL] IR-CONCURRENT channel 44 should be allowed when upstream is 5220 MHz\n' >&2
+    FAIL=$((FAIL + 1))
+fi
+
+if is_channel_allowed phy0 44 >/dev/null 2>&1; then
+    printf '[FAIL] no-IR channel 44 without matching upstream should be rejected\n' >&2
+    FAIL=$((FAIL + 1))
+else
+    printf '[PASS] no-IR channel 44 without matching upstream rejected\n'
+    PASS=$((PASS + 1))
+fi
 
 if is_channel_allowed phy0 52 >/dev/null 2>&1; then
     printf '[FAIL] DFS channel 52 should be rejected\n' >&2
