@@ -179,6 +179,9 @@ create_ap_interface() {
     fi
     state_set "CREATED_AP_IFACE" "1"
 
+    # Prevent NetworkManager from managing the new interface before bringing it up
+    nm_set_unmanaged "${ap_iface}"
+
     local target_mac
     if [[ -n "${requested_mac}" && "${requested_mac}" != "auto" ]]; then
         if ! is_valid_mac "${requested_mac}"; then
@@ -189,10 +192,18 @@ create_ap_interface() {
         target_mac="$(generate_local_mac)"
     fi
 
-    ip link set dev "${ap_iface}" down
-    ip link set dev "${ap_iface}" address "${target_mac}"
-    ip link set dev "${ap_iface}" up
-    log_info "Configured '${ap_iface}' with MAC ${target_mac}."
+    ip link set dev "${ap_iface}" down 2>/dev/null || true
+    if ip link set dev "${ap_iface}" address "${target_mac}" 2>/dev/null; then
+        log_info "Configured '${ap_iface}' with MAC ${target_mac}."
+    elif [[ "${requested_mac}" == "auto" ]]; then
+        log_warn "Driver did not allow changing MAC on '${ap_iface}'; keeping default MAC."
+    else
+        die "Failed to set requested AP_MAC '${target_mac}' on '${ap_iface}'."
+    fi
+
+    if ! ip link set dev "${ap_iface}" up 2>/dev/null; then
+        log_warn "Could not bring '${ap_iface}' up yet; hostapd will activate it."
+    fi
 }
 
 delete_ap_interface() {

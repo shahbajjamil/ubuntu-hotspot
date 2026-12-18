@@ -109,11 +109,8 @@ hotspot_start() {
     state_set "BAND" "${SELECTED_BAND}"
     state_set "SSID" "${SSID}"
 
-    # 8-9. Create virtual AP interface & configure MAC
+    # 8-10. Create virtual AP interface, set unmanaged in NetworkManager, and configure MAC
     create_ap_interface "${upstream_iface}" "${ap_iface}" "${AP_MAC:-auto}"
-
-    # 10. Prevent NetworkManager from managing ap_iface
-    nm_set_unmanaged "${ap_iface}"
 
     # 11. Assign gateway IP
     assign_gateway_ip "${ap_iface}" "${GATEWAY}" "${SUBNET}"
